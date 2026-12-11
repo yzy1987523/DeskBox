@@ -3273,6 +3273,79 @@ settings.FocusClickedWidgetOnRaise = false;
     public static int NormalizeFileNameLineCount(int value) =>
         Contracts.LayoutDensityKinds.NormalizeFileNameLineCount(value);
 
+    public const double MinFloatingTitleTextSize = 10d;
+    public const double MaxFloatingTitleTextSize = 48d;
+    public const double DefaultFloatingTitleTextSize = 18d;
+    public const string FloatingTitleColorModeTheme = "Theme";
+    public const string FloatingTitleColorModeWhite = "White";
+    public const string FloatingTitleColorModeBlack = "Black";
+    public const string FloatingTitleColorModeAccent = "Accent";
+    public const string FloatingTitleColorModeCustom = "Custom";
+    public const string DefaultFloatingTitleColor = "#1F1F1F";
+
+    public static double NormalizeFloatingTitleTextSize(double value)
+    {
+        if (double.IsNaN(value) || double.IsInfinity(value))
+        {
+            return DefaultFloatingTitleTextSize;
+        }
+
+        return Math.Round(
+            Math.Clamp(value, MinFloatingTitleTextSize, MaxFloatingTitleTextSize),
+            1,
+            MidpointRounding.AwayFromZero);
+    }
+
+    public static string NormalizeFloatingTitleColorMode(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return FloatingTitleColorModeTheme;
+        }
+
+        string trimmed = value.Trim();
+        foreach (string candidate in new[]
+                 {
+                     FloatingTitleColorModeTheme,
+                     FloatingTitleColorModeWhite,
+                     FloatingTitleColorModeBlack,
+                     FloatingTitleColorModeAccent,
+                     FloatingTitleColorModeCustom,
+                 })
+        {
+            if (string.Equals(candidate, trimmed, StringComparison.OrdinalIgnoreCase))
+            {
+                return candidate;
+            }
+        }
+
+        return FloatingTitleColorModeTheme;
+    }
+
+    public static string NormalizeFloatingTitleColor(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return DefaultFloatingTitleColor;
+        }
+
+        string trimmed = value.Trim();
+        if (trimmed.Length != 7 || trimmed[0] != '#')
+        {
+            return DefaultFloatingTitleColor;
+        }
+
+        for (int i = 1; i < trimmed.Length; i++)
+        {
+            if (!Uri.IsHexDigit(trimmed[i]))
+            {
+                return DefaultFloatingTitleColor;
+            }
+        }
+
+        return "#" + trimmed[1..].ToUpperInvariant();
+    }
+
     public static string NormalizeWidgetChromeModeSetting(string? value, WidgetChromeMode fallback)
     {
         return WidgetChromeModeNames.NormalizeSettingValue(value, fallback);

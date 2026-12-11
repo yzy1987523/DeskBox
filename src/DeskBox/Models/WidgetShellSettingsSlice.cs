@@ -215,6 +215,25 @@ public sealed class WidgetShellSettingsSlice
     public string WidgetTitleIconMode { get; set; } = "Color";
 
     /// <summary>
+    /// Font size, in effective pixels, of the centered floating widget title
+    /// drawn over file-widget icon grids.
+    /// </summary>
+    public double FloatingTitleTextSize { get; set; } = 18;
+
+    /// <summary>
+    /// Color source for the centered floating widget title.
+    /// Valid values: <c>"Theme"</c>, <c>"White"</c>, <c>"Black"</c>,
+    /// <c>"Accent"</c>, <c>"Custom"</c>.
+    /// </summary>
+    public string FloatingTitleColorMode { get; set; } = "Theme";
+
+    /// <summary>
+    /// <c>#RRGGBB</c> color used when <see cref="FloatingTitleColorMode"/> is
+    /// <c>"Custom"</c>.
+    /// </summary>
+    public string FloatingTitleColor { get; set; } = "#1F1F1F";
+
+    /// <summary>
     /// Whether to show action buttons on widget hover.
     /// </summary>
     public bool ShowHoverButtons { get; set; } = true;

@@ -501,4 +501,12 @@ public interface IAppearanceSettings
 
     bool ReadWidgetTextShadowEnabled();
     void SetWidgetTextShadowEnabled(bool enabled);
+
+    // Centered floating title over file-widget icon grids.
+    double ReadFloatingTitleTextSize();
+    void SetFloatingTitleTextSize(double value);
+    string ReadFloatingTitleColorMode();
+    void SetFloatingTitleColorMode(string? mode);
+    string ReadFloatingTitleColor();
+    void SetFloatingTitleColor(string? colorHex);
 }

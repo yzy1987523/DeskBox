@@ -519,6 +519,15 @@ public sealed class AppSettings
     /// <inheritdoc cref="WidgetShellSettingsSlice.WidgetTitleIconMode"/>
     public string WidgetTitleIconMode { get => WidgetShell.WidgetTitleIconMode; set => WidgetShell.WidgetTitleIconMode = value; }
 
+    /// <inheritdoc cref="WidgetShellSettingsSlice.FloatingTitleTextSize"/>
+    public double FloatingTitleTextSize { get => WidgetShell.FloatingTitleTextSize; set => WidgetShell.FloatingTitleTextSize = value; }
+
+    /// <inheritdoc cref="WidgetShellSettingsSlice.FloatingTitleColorMode"/>
+    public string FloatingTitleColorMode { get => WidgetShell.FloatingTitleColorMode; set => WidgetShell.FloatingTitleColorMode = value; }
+
+    /// <inheritdoc cref="WidgetShellSettingsSlice.FloatingTitleColor"/>
+    public string FloatingTitleColor { get => WidgetShell.FloatingTitleColor; set => WidgetShell.FloatingTitleColor = value; }
+
     /// <inheritdoc cref="FileWidgetSettingsSlice.DoubleClickToOpen"/>
     public bool DoubleClickToOpen { get => FileWidget.DoubleClickToOpen; set => FileWidget.DoubleClickToOpen = value; }
 

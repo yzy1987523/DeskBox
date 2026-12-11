@@ -448,6 +448,51 @@ public sealed class AppearanceSettingsCoordinator : IAppearanceSettings
         _settings.SaveDebounced();
     }
 
+    public double ReadFloatingTitleTextSize() =>
+        SettingsService.NormalizeFloatingTitleTextSize(
+            _settings.Settings.WidgetShell.FloatingTitleTextSize);
+
+    public void SetFloatingTitleTextSize(double value)
+    {
+        ThrowIfStopped();
+        WidgetShellSettingsSlice shell = _settings.Settings.WidgetShell;
+        double normalized = SettingsService.NormalizeFloatingTitleTextSize(value);
+        if (Math.Abs(shell.FloatingTitleTextSize - normalized) < 0.001d) return;
+        shell.FloatingTitleTextSize = normalized;
+        _settings.RequestAppearancePreview();
+        _settings.SaveDebounced();
+    }
+
+    public string ReadFloatingTitleColorMode() =>
+        SettingsService.NormalizeFloatingTitleColorMode(
+            _settings.Settings.WidgetShell.FloatingTitleColorMode);
+
+    public void SetFloatingTitleColorMode(string? mode)
+    {
+        ThrowIfStopped();
+        WidgetShellSettingsSlice shell = _settings.Settings.WidgetShell;
+        string normalized = SettingsService.NormalizeFloatingTitleColorMode(mode);
+        if (string.Equals(shell.FloatingTitleColorMode, normalized, StringComparison.Ordinal)) return;
+        shell.FloatingTitleColorMode = normalized;
+        _settings.RequestAppearancePreview();
+        _settings.SaveDebounced();
+    }
+
+    public string ReadFloatingTitleColor() =>
+        SettingsService.NormalizeFloatingTitleColor(
+            _settings.Settings.WidgetShell.FloatingTitleColor);
+
+    public void SetFloatingTitleColor(string? colorHex)
+    {
+        ThrowIfStopped();
+        WidgetShellSettingsSlice shell = _settings.Settings.WidgetShell;
+        string normalized = SettingsService.NormalizeFloatingTitleColor(colorHex);
+        if (string.Equals(shell.FloatingTitleColor, normalized, StringComparison.Ordinal)) return;
+        shell.FloatingTitleColor = normalized;
+        _settings.RequestAppearancePreview();
+        _settings.SaveDebounced();
+    }
+
     public int ClearPerWidgetBackgrounds()
     {
         ThrowIfStopped();

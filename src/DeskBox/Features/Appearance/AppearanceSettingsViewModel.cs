@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using DeskBox.Contracts;
 using DeskBox.Models;
+using DeskBox.Services;
 
 namespace DeskBox.Features.Appearance;
 
@@ -1460,6 +1461,111 @@ public sealed partial class AppearanceSettingsViewModel : ObservableObject
     public string WindowChromeSummaryText =>
         $"{TitleIconModeText} · {(int)Math.Round(DefaultWidth)} × {(int)Math.Round(DefaultHeight)}";
 
+    private static readonly string[] FloatingTitleColorModes =
+    [
+        SettingsService.FloatingTitleColorModeTheme,
+        SettingsService.FloatingTitleColorModeWhite,
+        SettingsService.FloatingTitleColorModeBlack,
+        SettingsService.FloatingTitleColorModeAccent,
+        SettingsService.FloatingTitleColorModeCustom,
+    ];
+
+    private double _floatingTitleSize = SettingsService.DefaultFloatingTitleTextSize;
+    private string _floatingTitleColorMode = SettingsService.FloatingTitleColorModeTheme;
+    private string _floatingTitleColorHex = SettingsService.DefaultFloatingTitleColor;
+    private string[]? _cachedFloatingTitleColorModeNames;
+
+    public double FloatingTitleSize
+    {
+        get => _floatingTitleSize;
+        set
+        {
+            double normalized = SettingsService.NormalizeFloatingTitleTextSize(value);
+            if (Math.Abs(normalized - _floatingTitleSize) <= EqualityEpsilon)
+            {
+                return;
+            }
+
+            _floatingTitleSize = normalized;
+            OnPropertyChanged(nameof(FloatingTitleSize));
+            OnPropertyChanged(nameof(FloatingTitleSizeText));
+            if (!_isSyncingPresentation)
+            {
+                _settings.SetFloatingTitleTextSize(normalized);
+            }
+        }
+    }
+
+    public string FloatingTitleSizeText => $"{Math.Round(FloatingTitleSize)} px";
+
+    public string FloatingTitleColorMode
+    {
+        get => _floatingTitleColorMode;
+        set
+        {
+            string normalized = SettingsService.NormalizeFloatingTitleColorMode(value);
+            if (!SetProperty(ref _floatingTitleColorMode, normalized))
+            {
+                return;
+            }
+
+            OnPropertyChanged(nameof(IsFloatingTitleColorCustom));
+            if (!_isSyncingPresentation)
+            {
+                _settings.SetFloatingTitleColorMode(normalized);
+            }
+        }
+    }
+
+    public bool IsFloatingTitleColorCustom =>
+        string.Equals(
+            FloatingTitleColorMode,
+            SettingsService.FloatingTitleColorModeCustom,
+            StringComparison.Ordinal);
+
+    public string FloatingTitleColorHex
+    {
+        get => _floatingTitleColorHex;
+        set
+        {
+            string normalized = SettingsService.NormalizeFloatingTitleColor(value);
+            if (!SetProperty(ref _floatingTitleColorHex, normalized))
+            {
+                return;
+            }
+
+            if (!_isSyncingPresentation)
+            {
+                _settings.SetFloatingTitleColor(normalized);
+            }
+        }
+    }
+
+    public IReadOnlyList<SettingsOption> AvailableFloatingTitleColorModeOptions
+    {
+        get
+        {
+            string[] keys =
+            [
+                "Settings.FloatingTitle.Color.Theme",
+                "Settings.FloatingTitle.Color.White",
+                "Settings.FloatingTitle.Color.Black",
+                "Settings.FloatingTitle.Color.Accent",
+                "Settings.FloatingTitle.Color.Custom",
+            ];
+            _cachedFloatingTitleColorModeNames ??= keys.Select(key => _localize(key)).ToArray();
+            var options = new SettingsOption[FloatingTitleColorModes.Length];
+            for (int index = 0; index < FloatingTitleColorModes.Length; index++)
+            {
+                options[index] = new SettingsOption(
+                    FloatingTitleColorModes[index],
+                    _cachedFloatingTitleColorModeNames[index]);
+            }
+
+            return options;
+        }
+    }
+
     public IReadOnlyList<SettingsOption> AvailableTitleIconModeOptions
     {
         get
@@ -2004,6 +2110,9 @@ public sealed partial class AppearanceSettingsViewModel : ObservableObject
             DefaultWidth = windowChrome.DefaultWidgetWidth;
             DefaultHeight = windowChrome.DefaultWidgetHeight;
             TitleIconMode = windowChrome.WidgetTitleIconMode;
+            FloatingTitleSize = _settings.ReadFloatingTitleTextSize();
+            FloatingTitleColorMode = _settings.ReadFloatingTitleColorMode();
+            FloatingTitleColorHex = _settings.ReadFloatingTitleColor();
             DisplayChromeMode = windowChrome.DisplayWidgetChromeMode;
             InteractiveChromeMode = windowChrome.InteractiveWidgetChromeMode;
             OnPropertyChanged(nameof(WindowChromeSummaryText));

@@ -47,6 +47,61 @@
                 Title="{Binding Windows10CompatibilityTitle}" />
 
             <toolkit:SettingsExpander
+                x:Name="FloatingTitleExpander"
+                HorizontalContentAlignment="Stretch"
+                IsExpanded="False"
+                svc:Localized.DescriptionKey="Settings.FloatingTitle.Description"
+                svc:Localized.HeaderKey="Settings.FloatingTitle.Title">
+                <toolkit:SettingsExpander.HeaderIcon>
+                    <FontIcon Glyph="&#xE8D2;" />
+                </toolkit:SettingsExpander.HeaderIcon>
+                <toolkit:SettingsExpander.Items>
+                    <toolkit:SettingsCard
+                        HorizontalContentAlignment="Right"
+                        svc:Localized.DescriptionKey="Settings.FloatingTitle.Size.Description"
+                        svc:Localized.HeaderKey="Settings.FloatingTitle.Size.Title">
+                        <StackPanel
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="8">
+                            <TextBlock Style="{StaticResource SliderSettingValueTextStyle}" Text="{Binding FloatingTitleSizeText}" />
+                            <Slider
+                                Width="200"
+                                Maximum="48"
+                                Minimum="10"
+                                StepFrequency="0.5"
+                                Style="{StaticResource InlineMetricSliderStyle}"
+                                Value="{Binding FloatingTitleSize, Mode=TwoWay}" />
+                        </StackPanel>
+                    </toolkit:SettingsCard>
+
+                    <toolkit:SettingsCard
+                        HorizontalContentAlignment="Right"
+                        svc:Localized.DescriptionKey="Settings.FloatingTitle.Color.Description"
+                        svc:Localized.HeaderKey="Settings.FloatingTitle.Color.Title">
+                        <ComboBox svc:Localized.AutomationNameKey="Settings.FloatingTitle.Color.Title"
+                            MinWidth="{StaticResource SettingsControlMinWidth}"
+                            MaxWidth="{StaticResource SettingsControlMaxWidth}"
+                            ItemsSource="{Binding AvailableFloatingTitleColorModeOptions}"
+                            controls:SettingsComboBox.Value="{Binding FloatingTitleColorMode, Mode=TwoWay}" />
+                    </toolkit:SettingsCard>
+
+                    <toolkit:SettingsCard
+                        HorizontalContentAlignment="Right"
+                        IsEnabled="{Binding IsFloatingTitleColorCustom}"
+                        svc:Localized.DescriptionKey="Settings.FloatingTitle.ColorCustom.Description"
+                        svc:Localized.HeaderKey="Settings.FloatingTitle.ColorCustom.Title">
+                        <toolkit:ColorPickerButton
+                            Width="72"
+                            Height="32"
+                            MinWidth="72"
+                            HorizontalAlignment="Right"
+                            SelectedColor="{Binding FloatingTitleColorHex, Mode=TwoWay, Converter={StaticResource SettingsColorStringConverter}}" />
+                    </toolkit:SettingsCard>
+                </toolkit:SettingsExpander.Items>
+            </toolkit:SettingsExpander>
+
+            <toolkit:SettingsExpander
                 x:Name="ThemeExpander"
                 HorizontalContentAlignment="Stretch"
                 IsExpanded="False"

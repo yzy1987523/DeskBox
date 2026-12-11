@@ -285,6 +285,92 @@ public sealed partial class FileSurfaceContent :
         UpdateEmptyState();
     }
 
+    // --- Floating (centered) widget title ---------------------------------
+    // Idle: the title floats centered above the icon grid at full opacity.
+    // Pointer inside the widget window: it drops behind the item views
+    // (negative Canvas.ZIndex) and fades to 30% so the icons stay readable.
+    // Hover is sampled from the physical cursor: routed enter/exit events are
+    // routinely synthetic here (layer reasserts, bounds animations, item hops),
+    // which leaves the state stuck if trusted.
+    private const int FloatingTitleFrontZIndex = 5;
+    private const int FloatingTitleBackZIndex = -1;
+    private const double FloatingTitleSubmergedOpacity = 0.3;
+    private const uint GA_ROOT = 2;
+    private DispatcherQueueTimer? _floatingTitleHoverTimer;
+    private bool _floatingTitleSubmerged;
+
+    private void StartFloatingTitleHoverPolling()
+    {
+        if (_floatingTitleHoverTimer is null)
+        {
+            DispatcherQueueTimer? timer = DispatcherQueue?.CreateTimer();
+            if (timer is null)
+            {
+                return;
+            }
+
+            timer.Interval = TimeSpan.FromMilliseconds(120);
+            timer.IsRepeating = true;
+            timer.Tick += (_, _) => UpdateFloatingTitleHoverFromCursor();
+            _floatingTitleHoverTimer = timer;
+        }
+
+        _floatingTitleHoverTimer.Start();
+    }
+
+    private void StopFloatingTitleHoverPolling()
+    {
+        _floatingTitleHoverTimer?.Stop();
+    }
+
+    private void UpdateFloatingTitleHoverFromCursor()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        IntPtr hostWindow = _hostWindowHandle;
+        if (hostWindow == IntPtr.Zero ||
+            !Win32Helper.GetCursorPos(out Win32Helper.POINT cursor))
+        {
+            return;
+        }
+
+        IntPtr pointerWindow = Win32Helper.WindowFromPoint(cursor);
+        IntPtr pointerRoot = pointerWindow == IntPtr.Zero
+            ? IntPtr.Zero
+            : Win32Helper.GetAncestor(pointerWindow, GA_ROOT);
+        SetFloatingTitleSubmerged(pointerRoot == hostWindow);
+    }
+
+    private void SetFloatingTitleSubmerged(bool submerged)
+    {
+        if (FloatingWidgetTitle is null || _floatingTitleSubmerged == submerged)
+        {
+            return;
+        }
+
+        _floatingTitleSubmerged = submerged;
+        Canvas.SetZIndex(
+            FloatingWidgetTitle,
+            submerged ? FloatingTitleBackZIndex : FloatingTitleFrontZIndex);
+        FloatingWidgetTitle.Opacity = submerged ? FloatingTitleSubmergedOpacity : 1;
+    }
+
+    private void ApplyFloatingTitleVisibility()
+    {
+        if (FloatingWidgetTitle is null)
+        {
+            return;
+        }
+
+        bool show = !ViewModel.IsLoading &&
+            ViewModel.Items.Count > 0 &&
+            ViewModel.IconViewVisibility == Visibility.Visible;
+        FloatingWidgetTitle.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     public WidgetViewModel ViewModel { get; }
 
     internal event EventHandler<WidgetFeedbackRequestedEventArgs>? FeedbackRequested;
@@ -430,6 +516,7 @@ public sealed partial class FileSurfaceContent :
     {
         ViewModel.ApplyAppearancePreview();
         ApplyAccentVisuals();
+        ApplyFloatingTitleAppearance();
         ApplySelectionRectangleAppearance();
         UpdateItemSurfaceVisuals();
         UpdateStackFolderPreviewModes();
@@ -442,9 +529,82 @@ public sealed partial class FileSurfaceContent :
         object args)
     {
         ApplyAccentVisuals();
+        ApplyFloatingTitleAppearance();
         ApplySelectionRectangleAppearance();
         UpdateItemSurfaceVisuals();
         UpdateStackPopoverAppearance();
+    }
+
+    private void ApplyFloatingTitleAppearance()
+    {
+        if (FloatingWidgetTitle is null)
+        {
+            return;
+        }
+
+        var shell = _settingsService.Settings.WidgetShell;
+        FloatingWidgetTitle.FontSize =
+            SettingsService.NormalizeFloatingTitleTextSize(shell.FloatingTitleTextSize);
+        FloatingWidgetTitle.Foreground = ResolveFloatingTitleBrush(shell);
+    }
+
+    private Brush ResolveFloatingTitleBrush(WidgetShellSettingsSlice shell)
+    {
+        string mode = SettingsService.NormalizeFloatingTitleColorMode(
+            shell.FloatingTitleColorMode);
+        switch (mode)
+        {
+            case SettingsService.FloatingTitleColorModeWhite:
+                return new SolidColorBrush(Windows.UI.Color.FromArgb(255, 255, 255, 255));
+            case SettingsService.FloatingTitleColorModeBlack:
+                return new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0, 0, 0));
+            case SettingsService.FloatingTitleColorModeAccent:
+                return new SolidColorBrush(
+                    App.Current.ThemeService?.GetEffectiveAccentColor()
+                    ?? AccentColorHelper.DefaultAccentColor);
+            case SettingsService.FloatingTitleColorModeCustom:
+                return new SolidColorBrush(
+                    ParseFloatingTitleHex(shell.FloatingTitleColor));
+            default:
+                if (Application.Current.Resources.TryGetValue(
+                        "TextFillColorPrimaryBrush",
+                        out object? themedBrush) &&
+                    themedBrush is Brush brush)
+                {
+                    return brush;
+                }
+
+                return new SolidColorBrush(
+                    ActualTheme == ElementTheme.Dark
+                        ? Windows.UI.Color.FromArgb(255, 255, 255, 255)
+                        : Windows.UI.Color.FromArgb(255, 31, 31, 31));
+        }
+    }
+
+    private static Windows.UI.Color ParseFloatingTitleHex(string? colorHex)
+    {
+        string value = SettingsService.NormalizeFloatingTitleColor(colorHex);
+        if (value.Length != 7)
+        {
+            return Windows.UI.Color.FromArgb(255, 31, 31, 31);
+        }
+
+        try
+        {
+            return Windows.UI.Color.FromArgb(
+                255,
+                Convert.ToByte(value.Substring(1, 2), 16),
+                Convert.ToByte(value.Substring(3, 2), 16),
+                Convert.ToByte(value.Substring(5, 2), 16));
+        }
+        catch (FormatException)
+        {
+            return Windows.UI.Color.FromArgb(255, 31, 31, 31);
+        }
+        catch (OverflowException)
+        {
+            return Windows.UI.Color.FromArgb(255, 31, 31, 31);
+        }
     }
 
     private void ApplyAccentVisuals()
@@ -969,6 +1129,8 @@ public sealed partial class FileSurfaceContent :
         HideInactiveScrollBars();
         ApplySelectionRectangleAppearance();
         UpdateEmptyState();
+        StartFloatingTitleHoverPolling();
+        ApplyFloatingTitleAppearance();
     }
 
     internal bool HasActiveOutboundDrag =>
@@ -997,6 +1159,7 @@ public sealed partial class FileSurfaceContent :
         }
 
         ObserveIconRoot(null);
+        StopFloatingTitleHoverPolling();
 
         // When a Widget Group switches tabs while an outbound drag is in flight
         // from this surface, the leaf detaches from the visual tree before the
@@ -1134,6 +1297,8 @@ public sealed partial class FileSurfaceContent :
         {
             return;
         }
+
+        ApplyFloatingTitleVisibility();
 
         if (ShouldShowEmptyState(ViewModel.IsLoading, ViewModel.Items.Count))
         {
@@ -8304,6 +8469,8 @@ public sealed partial class FileSurfaceContent :
         {
             return;
         }
+
+        StopFloatingTitleHoverPolling();
 
         // The confirm-extension callback belongs to the owning adapter; the
         // view model is being disposed here anyway, so drop any handler it
